@@ -13,7 +13,7 @@ with sqlite3.connect('requests.db') as conn:
 
 @contextmanager
 def sqlite_connection():
-    conn = sqlite3.connect('requests.db')
+    conn = sqlite3.connect('db/requests.db')
     c = conn.cursor()
     try:
         yield c
