@@ -6,7 +6,7 @@ from flask import Flask, render_template, request
 
 app = Flask(__name__)
 
-DB_PATH = 'db/requests.db'
+DB_PATH = 'requests.db'
 
 with sqlite3.connect(DB_PATH) as conn:
     c = conn.cursor()
