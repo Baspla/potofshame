@@ -6,14 +6,16 @@ from flask import Flask, render_template, request
 
 app = Flask(__name__)
 
-with sqlite3.connect('requests.db') as conn:
+DB_PATH = 'db/requests.db'
+
+with sqlite3.connect(DB_PATH) as conn:
     c = conn.cursor()
     c.execute("CREATE TABLE IF NOT EXISTS requests (path TEXT, timestamp TEXT, user_agent TEXT, remote_addr TEXT, method TEXT)")
     conn.commit()
 
 @contextmanager
 def sqlite_connection():
-    conn = sqlite3.connect('db/requests.db')
+    conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
     try:
         yield c
