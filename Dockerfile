@@ -1,28 +1,35 @@
 # Use an official Python runtime as a parent image
-FROM python:3.10-slim
+FROM python:3.11-slim
 
 # Set environment variables
-ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1 \
-    FLASK_APP=app.py
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
 
-# Create a non-root user and switch to it
-RUN useradd --create-home appuser
-WORKDIR /home/appuser/app
+# Create a non-root user and group
+RUN groupadd -r appgroup && useradd -r -g appgroup appuser
 
-# Install dependencies
-COPY requirements.txt ./
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+# Create a working directory and set permissions
+RUN mkdir /app && \
+    mkdir /app/db && \
+    chown -R appuser:appgroup /app
 
-# Copy the application code
-COPY --chown=appuser:appuser . .
+WORKDIR /app
 
-# Change to the non-root user
+# Copy the requirements file and install dependencies
+COPY requirements.txt /app/
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy the rest of the application code
+COPY . /app/
+
+# Change ownership of the application code
+RUN chown -R appuser:appgroup /app
+
+# Switch to the non-root user
 USER appuser
 
-# Expose the port Flask will run on
+# Expose the port that Flask will run on
 EXPOSE 5000
 
-# Run the application
-CMD ["flask", "run", "--host=0.0.0.0", "--port=5000"]
+# Define the command to run the application
+CMD ["flask", "run", "--host=0.0.0.0"]
