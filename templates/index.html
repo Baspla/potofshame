@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pot of shame</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.16/dist/tailwind.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-100 font-sans">
+<div class="container mx-auto py-8">
+    <h1 class="text-3xl font-bold mb-4">Anfrage Statistiken</h1>
+    <p class="mb-4">Diese Seite zeigt Statistiken über die Anfragen die so an den Server gestellt wurden.</p>
+
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white shadow-lg rounded-lg p-6">
+            <h2 class="text-xl font-bold mb-4">Meistangeforderte Pfade</h2>
+            <ul class="space-y-2">
+                {% for path, count in request_stats %}
+                <li class="flex justify-between">
+                    <span>/{{ path }}</span>
+                    <span class="font-bold">{{ count }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="bg-white shadow-lg rounded-lg p-6">
+            <h2 class="text-xl font-bold mb-4">Häufigste User-Agenten</h2>
+            <ul class="space-y-2">
+                {% for user_agent, count in user_agent_stats %}
+                <li class="flex justify-between">
+                    <span>{{ user_agent }}</span>
+                    <span class="font-bold">{{ count }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="bg-white shadow-lg rounded-lg p-6">
+            <h2 class="text-xl font-bold mb-4">Häufigste IPs</h2>
+            <ul class="space-y-2">
+                {% for remote_addr, count in remote_addr_stats %}
+                <li class="flex justify-between">
+                    <span>{{ remote_addr }}</span>
+                    <span class="font-bold">{{ count }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="bg-white shadow-lg rounded-lg p-6">
+            <h2 class="text-xl font-bold mb-4">Häufigste HTTP-Methoden</h2>
+            <ul class="space-y-2">
+                {% for method, count in method_stats %}
+                <li class="flex justify-between">
+                    <span>{{ method }}</span>
+                    <span class="font-bold">{{ count }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="mt-6 text-center">
+        <p>Gesamtanzahl Anfragen: <span class="font-bold">{{ total_requests }}</span></p>
+    </div>
+</div>
+</body>
+</html>
