@@ -46,6 +46,11 @@ def index():
 
         return render_template('index.html', last_requests=last_requests, request_stats=request_stats, total_requests=total_requests, user_agent_stats=user_agent_stats, method_stats=method_stats)
 
+# Route for GET /favicon.ico
+@app.route('/favicon.ico', methods=['GET'])
+def favicon():
+    return '', 204
+
 # Route to ALL other paths with any HTTP method
 @app.route('/<path:path>', defaults={'method': 'ALL'}, methods=['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD', 'TRACE'])
 def log_request(path, method):
