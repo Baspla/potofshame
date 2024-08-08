@@ -28,8 +28,8 @@ RUN chown -R appuser:appgroup /app
 # Switch to the non-root user
 USER appuser
 
-# Expose the port that Flask will run on
+# Expose the port that the application will run on
 EXPOSE 5000
 
-# Define the command to run the application
-CMD ["flask", "run", "--host=0.0.0.0"]
+# Define the command to run the application with Gunicorn
+CMD ["gunicorn", "-w", "4", "-b", "0.0.0.0:5000", "app:app"]
