@@ -76,8 +76,6 @@ def log_request(path, method):
                   (path, timestamp, user_agent, method))
 
         # Generate fake response
-        # available file types: .env .yaml/.yml .json .js .sql .log .php .config .gpg .key or explicit path to /etc/passwd, /etc/shadow or just some plaintext
-        # Generate fake response
         file_extension = path.split('.')[-1].lower() if '.' in path else ''
 
         content_generators = {
@@ -325,16 +323,19 @@ location = {FileGenerator.generate_random_string(8)}.cache.com:{random.randint(1
             f"{user}:$6${FileGenerator.generate_random_string(16)}${FileGenerator.generate_random_string(86)}:{random.randint(18000, 19000)}:0:99999:7:::"
             for user in users])
 
-
     @staticmethod
     def generate_random():
         stringout = ""
-        buzz = ["password", "secret", "key", "token", "auth", "login", "username", "database", "api", "url", "nuclear_launch_code","credit_card","mail","mail_address","ssn","social_security_number","config","confidential",
-                "aws","access_key","billing","invoice","payment","paypal","stripe","bank","account","iban","bic","pin","cvv","otp","one_time_password","2fa","two_factor_auth","mfa","multi_factor_auth","pin","password_hash","password_salt","password_pepper"]
-        for(i) in range(random.randint(1, 16)):
+        buzz = ["password", "secret", "key", "token", "auth", "login", "username", "database", "api", "url",
+                "nuclear_launch_code", "credit_card", "mail", "mail_address", "ssn", "social_security_number", "config",
+                "confidential",
+                "aws", "access_key", "billing", "invoice", "payment", "paypal", "stripe", "bank", "account", "iban",
+                "bic", "pin", "cvv", "otp", "one_time_password", "2fa", "two_factor_auth", "mfa", "multi_factor_auth",
+                "pin", "password_hash", "password_salt", "password_pepper"]
+        for (i) in range(random.randint(1, 16)):
             key = random.choice(buzz)
             buzz.remove(key)
-            stringout += (key+": " + FileGenerator.generate_random_string(random.randint(8,64)) + "\n")
+            stringout += (key + ": " + FileGenerator.generate_random_string(random.randint(8, 64)) + "\n")
         return stringout
 
 
