@@ -54,7 +54,7 @@ def index():
 
         # requests_by_week_labels
         c.execute(
-            "SELECT strftime('KW %W %Y', timestamp) as week, COUNT(*) as count FROM requests GROUP BY week ORDER BY week DESC LIMIT 52")
+            "SELECT strftime('KW %W %Y', timestamp) as week, COUNT(*) count, strftime('%Y-%W', timestamp) as week_order FROM requests GROUP BY week_order ORDER BY week_order DESC LIMIT 52")
         requests_by_week_counts = c.fetchall()
 
         # requests_by_week_counts
