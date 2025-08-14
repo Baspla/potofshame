@@ -52,9 +52,20 @@ def index():
         c.execute("SELECT method, path, timestamp, user_agent FROM requests ORDER BY timestamp DESC LIMIT 30")
         last_requests = c.fetchall()
 
+        # requests_by_week_labels
+        c.execute(
+            "SELECT strftime('%Y-%W', timestamp) as week, COUNT(*) as count FROM requests GROUP BY week ORDER BY week DESC LIMIT 52")
+        requests_by_week_counts = c.fetchall()
+
+        # requests_by_week_counts
+        requests_by_week_labels = [f"{week[0]} ({week[1]})" for week in requests_by_week_counts]
+        requests_by_week_counts = [week[1] for week in requests_by_week_counts]
+
         return render_template('index.html', last_requests=last_requests, request_stats=request_stats,
                                total_requests=total_requests, user_agent_stats=user_agent_stats,
-                               method_stats=method_stats)
+                               method_stats=method_stats,
+                               requests_by_week_labels=requests_by_week_labels,
+                               requests_by_week_counts=requests_by_week_counts)
 
 
 # Route for GET /favicon.ico
