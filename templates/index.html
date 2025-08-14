@@ -50,56 +50,56 @@
             </ul>
         </div>
     </div>
-</div>
 
-<div class="grid grid-cols-1 gap-6 pt-6">
-    <!-- List of 30 latest requests from last_requests -->
-    <div class="bg-white shadow-lg rounded-lg p-6">
-        <h2 class="text-xl font-bold mb-4">Letzte Anfragen</h2>
-        <ul class="space-y-2">
-            {% for method, path, timestamp, user_agent in last_requests %}
-            <li>
-                <span class="text-stone-100">{{ timestamp }}</span> <span class="font-bold">{{ method }}</span> /{{
-                path }} von <span title="{{user_agent}}" class="italic">{{ user_agent.split(' ')[0]+" ..."}}</span>
-            </li>
-            {% endfor %}
-        </ul>
-    </div>
+    <div class="grid grid-cols-1 gap-6 pt-6">
+        <!-- List of 30 latest requests from last_requests -->
+        <div class="bg-white shadow-lg rounded-lg p-6">
+            <h2 class="text-xl font-bold mb-4">Letzte Anfragen</h2>
+            <ul class="space-y-2">
+                {% for method, path, timestamp, user_agent in last_requests %}
+                <li>
+                    <span class="text-stone-100">{{ timestamp }}</span> <span class="font-bold">{{ method }}</span> /{{
+                    path }} von <span title="{{user_agent}}" class="italic">{{ user_agent.split(' ')[0]+" ..."}}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
 
-    <div class="bg-white shadow-lg rounded-lg p-6 mt-6">
-        <h2 class="text-xl font-bold mb-4">Anfragen pro Woche</h2>
-        <canvas id="requestsByWeekChart" height="100"></canvas>
-    </div>
-    <script>
-        const weekLabels = {{ requests_by_week_labels|tojson }};
-        const weekData = {{ requests_by_week_counts|tojson }};
-        const ctx = document.getElementById('requestsByWeekChart').getContext('2d');
-        new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: weekLabels,
-                datasets: [{
-                    label: 'Anfragen',
-                    data: weekData,
-                    fill: true,
-                    borderColor: 'rgb(59, 130, 246)',
-                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                    tension: 0.3
-                }]
-            },
-            options: {
-                responsive: true,
-                plugins: {
-                    legend: { display: false }
+        <div class="bg-white shadow-lg rounded-lg p-6 mt-6">
+            <h2 class="text-xl font-bold mb-4">Anfragen pro Woche</h2>
+            <canvas id="requestsByWeekChart" height="100"></canvas>
+        </div>
+        <script>
+            const weekLabels = {{ requests_by_week_labels|tojson }}.slice().reverse();
+            const weekData = {{ requests_by_week_counts|tojson }}.slice().reverse();
+            const ctx = document.getElementById('requestsByWeekChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: weekLabels,
+                    datasets: [{
+                        label: 'Anfragen',
+                        data: weekData,
+                        fill: true,
+                        borderColor: 'rgb(59, 130, 246)',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.3
+                    }]
                 },
-                scales: {
-                    x: { title: { display: true, text: 'Woche' } },
-                    y: { title: { display: true, text: 'Anfragen' }, beginAtZero: true }
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { title: { display: true, text: 'Woche' } },
+                        y: { title: { display: true, text: 'Anfragen' }, beginAtZero: true }
+                    }
                 }
-            }
-        });
-    </script>
+            });
+        </script>
 
+    </div>
 
     <div class="mt-6 text-center">
         <p>Gesamtanzahl Anfragen: <span class="font-bold">{{ total_requests }}</span></p>

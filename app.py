@@ -54,11 +54,11 @@ def index():
 
         # requests_by_week_labels
         c.execute(
-            "SELECT strftime('%Y-%W', timestamp) as week, COUNT(*) as count FROM requests GROUP BY week ORDER BY week DESC LIMIT 52")
+            "SELECT strftime('KW %W %Y', timestamp) as week, COUNT(*) as count FROM requests GROUP BY week ORDER BY week DESC LIMIT 52")
         requests_by_week_counts = c.fetchall()
 
         # requests_by_week_counts
-        requests_by_week_labels = [f"{week[0]} ({week[1]})" for week in requests_by_week_counts]
+        requests_by_week_labels = [f"{week[0]}" for week in requests_by_week_counts]
         requests_by_week_counts = [week[1] for week in requests_by_week_counts]
 
         return render_template('index.html', last_requests=last_requests, request_stats=request_stats,
