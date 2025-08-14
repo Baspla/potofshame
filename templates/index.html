@@ -12,63 +12,9 @@
     <h1 class="text-3xl font-bold mb-4">Anfrage Statistiken</h1>
     <p class="mb-8">Diese Seite zeigt Statistiken über die Anfragen die so an den Server gestellt wurden.</p>
 
-
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div class="bg-white shadow-lg rounded-lg p-6 max-h-[80vh] overflow-y-auto">
-            <h2 class="text-xl font-bold mb-4">Meistangeforderte Pfade</h2>
-            <ul class="space-y-2">
-                {% for path, count in request_stats %}
-                <li class="flex justify-between">
-                    <span>/{{ path }}</span>
-                    <span class="font-bold">{{ count }}</span>
-                </li>
-                {% endfor %}
-            </ul>
-        </div>
-
-        <div class="bg-white shadow-lg rounded-lg p-6 max-h-[80vh] overflow-y-auto">
-            <h2 class="text-xl font-bold mb-4">Häufigste User-Agenten</h2>
-            <ul class="space-y-2">
-                {% for user_agent, count in user_agent_stats %}
-                <li class="flex justify-between">
-                    <span>{{ user_agent }}</span>
-                    <span class="font-bold">{{ count }}</span>
-                </li>
-                {% endfor %}
-            </ul>
-        </div>
-
-        <div class="bg-white shadow-lg rounded-lg p-6 max-h-[80vh] overflow-y-auto">
-            <h2 class="text-xl font-bold mb-4">Häufigste HTTP-Methoden</h2>
-            <ul class="space-y-2">
-                {% for method, count in method_stats %}
-                <li class="flex justify-between">
-                    <span>{{ method }}</span>
-                    <span class="font-bold">{{ count }}</span>
-                </li>
-                {% endfor %}
-            </ul>
-        </div>
-    </div>
-
-    <div class="grid grid-cols-1 gap-6 pt-6">
-        <!-- List of 30 latest requests from last_requests -->
-        <div class="bg-white shadow-lg rounded-lg p-6">
-            <h2 class="text-xl font-bold mb-4">Letzte Anfragen</h2>
-            <ul class="space-y-2">
-                {% for method, path, timestamp, user_agent in last_requests %}
-                <li>
-                    <span class="text-stone-100">{{ timestamp }}</span> <span class="font-bold">{{ method }}</span> /{{
-                    path }} von <span title="{{user_agent}}" class="italic">{{ user_agent.split(' ')[0]+" ..."}}</span>
-                </li>
-                {% endfor %}
-            </ul>
-        </div>
-
-        <div class="bg-white shadow-lg rounded-lg p-6 mt-6">
-            <h2 class="text-xl font-bold mb-4">Anfragen pro Woche</h2>
-            <canvas id="requestsByWeekChart" height="100"></canvas>
-        </div>
+    <div class="bg-white shadow-lg rounded-lg p-6 max-h-[80vh] overflow-y-auto flex-1">
+        <h2 class="text-xl font-bold mb-4">Anfragen pro Woche</h2>
+        <canvas id="requestsByWeekChart" height="100"></canvas>
         <script>
             const weekLabels = {{ requests_by_week_labels|tojson }}.slice().reverse();
             const weekData = {{ requests_by_week_counts|tojson }}.slice().reverse();
@@ -98,7 +44,59 @@
                 }
             });
         </script>
+    </div>
 
+    <div class="flex flex-col md:flex-row gap-6">
+        <div class="bg-white shadow-lg rounded-lg p-6 max-h-[80vh] overflow-y-auto flex-1">
+            <h2 class="text-xl font-bold mb-4">Meistangeforderte Pfade</h2>
+            <ul class="space-y-2">
+                {% for path, count in request_stats %}
+                <li class="flex justify-between">
+                    <span>/{{ path }}</span>
+                    <span class="font-bold">{{ count }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="bg-white shadow-lg rounded-lg p-6 max-h-[80vh] overflow-y-auto flex-1">
+            <h2 class="text-xl font-bold mb-4">Häufigste User-Agenten</h2>
+            <ul class="space-y-2">
+                {% for user_agent, count in user_agent_stats %}
+                <li class="flex justify-between">
+                    <span>{{ user_agent }}</span>
+                    <span class="font-bold">{{ count }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="bg-white shadow-lg rounded-lg p-6 max-h-[80vh] overflow-y-auto flex-1">
+            <h2 class="text-xl font-bold mb-4">Häufigste HTTP-Methoden</h2>
+            <ul class="space-y-2">
+                {% for method, count in method_stats %}
+                <li class="flex justify-between">
+                    <span>{{ method }}</span>
+                    <span class="font-bold">{{ count }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 gap-6 pt-6">
+        <!-- List of 30 latest requests from last_requests -->
+        <div class="bg-white shadow-lg rounded-lg p-6">
+            <h2 class="text-xl font-bold mb-4">Letzte Anfragen</h2>
+            <ul class="space-y-2">
+                {% for method, path, timestamp, user_agent in last_requests %}
+                <li>
+                    <span class="text-stone-100">{{ timestamp }}</span> <span class="font-bold">{{ method }}</span> /{{
+                    path }} von <span title="{{user_agent}}" class="italic">{{ user_agent.split(' ')[0]+" ..."}}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
     </div>
 
     <div class="mt-6 text-center">

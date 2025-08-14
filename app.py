@@ -36,16 +36,16 @@ def sqlite_connection():
 def index():
     with sqlite_connection() as c:
         # Fetch request statistics from the database
-        c.execute("SELECT path, COUNT(*) as count FROM requests GROUP BY path ORDER BY count DESC LIMIT 30")
+        c.execute("SELECT path, COUNT(*) as count FROM requests GROUP BY path ORDER BY count DESC LIMIT 60")
         request_stats = c.fetchall()
 
         c.execute("SELECT COUNT(*) FROM requests")
         total_requests = c.fetchone()[0]
 
-        c.execute("SELECT user_agent, COUNT(*) as count FROM requests GROUP BY user_agent ORDER BY count DESC LIMIT 30")
+        c.execute("SELECT user_agent, COUNT(*) as count FROM requests GROUP BY user_agent ORDER BY count DESC LIMIT 60")
         user_agent_stats = c.fetchall()
 
-        c.execute("SELECT method, COUNT(*) as count FROM requests GROUP BY method ORDER BY count DESC LIMIT 30")
+        c.execute("SELECT method, COUNT(*) as count FROM requests GROUP BY method ORDER BY count DESC LIMIT 60")
         method_stats = c.fetchall()
 
         # Last 30 requests
