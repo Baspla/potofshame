@@ -341,3 +341,6 @@ cython_debug/
 #.idea/
 
 /requests.db
+requests.db
+.idea
+.idea/*

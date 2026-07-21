@@ -3,7 +3,7 @@ import random
 import sqlite3
 import string
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timedelta
 import os
 
 from flask import Flask, render_template, request, Response
@@ -17,8 +17,13 @@ with sqlite3.connect(DB_PATH) as conn:
     c.execute("CREATE TABLE IF NOT EXISTS requests (path TEXT, timestamp TEXT, user_agent TEXT, method TEXT)")
     conn.commit()
 
-# Set Timezone to Berlin
+# Set Timezone to Berlin safely (with cross-platform support)
 os.environ['TZ'] = 'Europe/Berlin'
+try:
+    import time
+    time.tzset()
+except AttributeError:
+    pass
 
 
 @contextmanager
@@ -34,42 +39,78 @@ def sqlite_connection():
 
 @app.route('/')
 def index():
-    with sqlite_connection() as c:
-        # Fetch request statistics from the database
-        c.execute("SELECT path, COUNT(*) as count FROM requests GROUP BY path ORDER BY count DESC LIMIT 60")
-        request_stats = c.fetchall()
+    try:
+        with sqlite_connection() as c:
+            # Fetch request statistics from the database
+            c.execute("SELECT path, COUNT(*) as count FROM requests GROUP BY path ORDER BY count DESC LIMIT 60")
+            request_stats = c.fetchall()
 
-        c.execute("SELECT COUNT(*) FROM requests")
-        total_requests = c.fetchone()[0]
+            c.execute("SELECT COUNT(*) FROM requests")
+            total_requests = c.fetchone()[0] or 0
 
-        c.execute("SELECT user_agent, COUNT(*) as count FROM requests GROUP BY user_agent ORDER BY count DESC LIMIT 60")
-        user_agent_stats = c.fetchall()
+            # Use COALESCE in case of existing NULL records to prevent .split() crashes in frontend
+            c.execute("SELECT COALESCE(user_agent, 'Unknown'), COUNT(*) as count FROM requests GROUP BY user_agent ORDER BY count DESC LIMIT 60")
+            user_agent_stats = c.fetchall()
 
-        c.execute("SELECT method, COUNT(*) as count FROM requests GROUP BY method ORDER BY count DESC LIMIT 60")
-        method_stats = c.fetchall()
+            c.execute("SELECT method, COUNT(*) as count FROM requests GROUP BY method ORDER BY count DESC LIMIT 60")
+            method_stats = c.fetchall()
 
-        # Last 30 requests
-        c.execute("SELECT method, path, timestamp, user_agent FROM requests ORDER BY timestamp DESC LIMIT 30")
-        last_requests = c.fetchall()
+            # Last 30 requests
+            c.execute("SELECT method, path, timestamp, COALESCE(user_agent, 'Unknown') FROM requests ORDER BY timestamp DESC LIMIT 30")
+            last_requests = c.fetchall()
 
-        # requests_by_week_labels
-        c.execute(
-            "SELECT strftime('KW %W %Y', timestamp) as week, COUNT(*) count, strftime('%Y-%W', timestamp) as week_order FROM requests GROUP BY week_order ORDER BY week_order DESC LIMIT 52")
-        requests_by_week_counts = c.fetchall()
+            # TODO 2: Requests per day calculation
+            c.execute("SELECT MIN(timestamp) FROM requests")
+            min_ts = c.fetchone()[0]
+            if min_ts and total_requests > 0:
+                try:
+                    first_date = datetime.strptime(min_ts, '%Y-%m-%d %H:%M:%S')
+                    days = (datetime.now() - first_date).days
+                    # max(1, days) prevents DivisionByZero if requests are all on the first day
+                    requests_per_day = round(total_requests / max(1, days))
+                except ValueError:
+                    requests_per_day = 0
+            else:
+                requests_per_day = 0
 
-        # requests_by_week_counts
-        requests_by_week_labels = [f"{week[0]}" for week in requests_by_week_counts]
-        requests_by_week_counts = [week[1] for week in requests_by_week_counts]
+            # TODO 1: Gaps in the graph & time up to now
+            c.execute(
+                "SELECT strftime('%Y-%W', timestamp) as week_order, COUNT(*) count FROM requests GROUP BY week_order"
+            )
+            # Create a dictionary for O(1) lookups
+            week_data_db = {row[0]: row[1] for row in c.fetchall()}
 
-        return render_template('index.html', last_requests=last_requests, request_stats=request_stats,
-                               total_requests=total_requests, user_agent_stats=user_agent_stats,
-                               method_stats=method_stats,
-                               requests_by_week_labels=requests_by_week_labels,
-                               requests_by_week_counts=requests_by_week_counts)
+            requests_by_week_labels = []
+            requests_by_week_counts = []
+            
+            now = datetime.now()
+            # Generate the last 52 weeks stepping backward natively from today
+            for i in range(52):
+                d = now - timedelta(weeks=i)
+                week_order = d.strftime('%Y-%W')
+                week_label = d.strftime('KW %W %Y')
+                
+                requests_by_week_labels.append(week_label)
+                # Pull from dictionary, insert 0 if gap in DB
+                requests_by_week_counts.append(week_data_db.get(week_order, 0))
+
+            return render_template(
+                'index.jinja2', 
+                last_requests=last_requests, 
+                request_stats=request_stats,
+                total_requests=total_requests, 
+                user_agent_stats=user_agent_stats,
+                method_stats=method_stats,
+                requests_by_week_labels=requests_by_week_labels,
+                requests_by_week_counts=requests_by_week_counts,
+                requests_per_day=requests_per_day
+            )
+    except Exception as e:
+        return f"Internal Server Error: {str(e)}", 500
 
 
-# Route for GET /favicon.ico
-@app.route('/favicon.ico', methods=['GET'])
+# Route for GET /favicon.ico 
+@app.route('/favicon.ico', methods=['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD'])
 def favicon():
     return '', 204
 
@@ -78,16 +119,23 @@ def favicon():
 @app.route('/<path:path>', defaults={'method': 'ALL'},
            methods=['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD', 'TRACE'])
 def log_request(path, method):
-    with sqlite_connection() as c:
-        user_agent = request.headers.get('User-Agent')
-        method = request.method
+    try:
+        # RESILIENCE: Default to 'Unknown' and explicitly cast strings, preventing crashes on None
+        user_agent = request.headers.get('User-Agent') or 'Unknown'
+        
+        # RESILIENCE: Truncate payloads to prevent DB bloat/memory attacks from massive paths or headers
+        user_agent = str(user_agent)[:255]
+        method = str(request.method)[:10]
+        path_safe = str(path)[:1024]
+        
         timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 
-        c.execute("INSERT INTO requests (path, timestamp, user_agent, method) VALUES (?, ?, ?, ?)",
-                  (path, timestamp, user_agent, method))
+        with sqlite_connection() as c:
+            c.execute("INSERT INTO requests (path, timestamp, user_agent, method) VALUES (?, ?, ?, ?)",
+                      (path_safe, timestamp, user_agent, method))
 
-        # Generate fake response
-        file_extension = path.split('.')[-1].lower() if '.' in path else ''
+        # Generate fake response safely
+        file_extension = path_safe.split('.')[-1].lower() if '.' in path_safe else ''
 
         content_generators = {
             'env': FileGenerator.generate_env,
@@ -103,9 +151,9 @@ def log_request(path, method):
             'key': FileGenerator.generate_key,
         }
 
-        if path == 'etc/passwd':
+        if path_safe == 'etc/passwd':
             content = FileGenerator.generate_etc_passwd()
-        elif path == 'etc/shadow':
+        elif path_safe == 'etc/shadow':
             content = FileGenerator.generate_etc_shadow()
         elif file_extension in content_generators:
             content = content_generators[file_extension]()
@@ -113,6 +161,10 @@ def log_request(path, method):
             content = FileGenerator.generate_random()
 
         return Response(content, mimetype='text/plain')
+    
+    except Exception:
+        # RESILIENCE: Prevent worker crashing if something completely unforeseen happens (e.g. malformed unicode string)
+        return Response("Error processing request", status=500, mimetype='text/plain')
 
 
 class FileGenerator:
@@ -211,8 +263,8 @@ export default config;
                 FileGenerator.generate_random_string(8),
                 f"{FileGenerator.generate_random_string(8)}@example.com",
                 FileGenerator.generate_random_string(60),
-                (datetime.now() - datetime.timedelta(days=random.randint(1, 365))).strftime('%Y-%m-%d %H:%M:%S'),
-                (datetime.now() - datetime.timedelta(days=random.randint(1, 30))).strftime('%Y-%m-%d %H:%M:%S')
+                (datetime.now() - timedelta(days=random.randint(1, 365))).strftime('%Y-%m-%d %H:%M:%S'),
+                (datetime.now() - timedelta(days=random.randint(1, 30))).strftime('%Y-%m-%d %H:%M:%S')
             ]
             insert_statements.append(
                 f"INSERT INTO {table_name} (username, email, password_hash, created_at, last_login) VALUES ('{values[0]}', '{values[1]}', '{values[2]}', '{values[3]}', '{values[4]}');")
@@ -223,7 +275,7 @@ export default config;
     def generate_log():
         log_entries = []
         for _ in range(20):
-            timestamp = (datetime.now() - datetime.timedelta(minutes=random.randint(1, 1440))).strftime(
+            timestamp = (datetime.now() - timedelta(minutes=random.randint(1, 1440))).strftime(
                 '%Y-%m-%d %H:%M:%S')
             log_level = random.choice(['INFO', 'WARNING', 'ERROR', 'DEBUG'])
             component = random.choice(['WebServer', 'Database', 'AuthService', 'API', 'CacheLayer'])
