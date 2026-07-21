@@ -59,17 +59,23 @@ def index():
             c.execute("SELECT method, path, timestamp, COALESCE(user_agent, 'Unknown') FROM requests ORDER BY timestamp DESC LIMIT 30")
             last_requests = c.fetchall()
 
-            # TODO 2: Requests per day calculation
+            # Establish the 'first_date' for both time-based calculations
+            now = datetime.now()
+            first_date = now  # Fallback if DB is empty or date is malformed
+            
             c.execute("SELECT MIN(timestamp) FROM requests")
             min_ts = c.fetchone()[0]
-            if min_ts and total_requests > 0:
+            if min_ts:
                 try:
                     first_date = datetime.strptime(min_ts, '%Y-%m-%d %H:%M:%S')
-                    days = (datetime.now() - first_date).days
-                    # max(1, days) prevents DivisionByZero if requests are all on the first day
-                    requests_per_day = round(total_requests / max(1, days))
                 except ValueError:
-                    requests_per_day = 0
+                    pass
+
+            # TODO 2: Requests per day calculation
+            if total_requests > 0:
+                days = (now - first_date).days
+                # max(1, days) prevents DivisionByZero if requests are all on the first day
+                requests_per_day = round(total_requests / max(1, days))
             else:
                 requests_per_day = 0
 
@@ -83,9 +89,11 @@ def index():
             requests_by_week_labels = []
             requests_by_week_counts = []
             
-            now = datetime.now()
-            # Generate the last 52 weeks stepping backward natively from today
-            for i in range(52):
+            # Determine maximum iterations safely (+2 to ensure we don't off-by-one the calendar boundaries)
+            max_weeks_to_check = max(1, (now - first_date).days // 7 + 2)
+            
+            # Step backward from today until we hit the week of the first record
+            for i in range(max_weeks_to_check):
                 d = now - timedelta(weeks=i)
                 week_order = d.strftime('%Y-%W')
                 week_label = d.strftime('KW %W %Y')
@@ -93,6 +101,10 @@ def index():
                 requests_by_week_labels.append(week_label)
                 # Pull from dictionary, insert 0 if gap in DB
                 requests_by_week_counts.append(week_data_db.get(week_order, 0))
+                
+                # Break the loop once we've appended the week corresponding to the first record
+                if week_order == first_date.strftime('%Y-%W'):
+                    break
 
             return render_template(
                 'index.jinja2', 
